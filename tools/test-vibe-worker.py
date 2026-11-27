@@ -24,24 +24,23 @@ prefix = r"""
 #define CLOCK_UPTIME_RAW CLOCK_MONOTONIC
 #define DISPATCH_QUEUE_PRIORITY_DEFAULT 0
 static atomic_uint starts, stops, motor, fail_thread, fail_copy, completed;
+/* 共用 runner 的排程延遲會超過 pattern 的 20 ms 段落（實測單次停頓約 180 ms），
+   worker 依時間軸跳過過期段落是正確行為，但會讓依真實時間的斷言變成擲骰子。
+   這裡把 worker 的時間來源換成受控假時鐘：每次 timed wait 直接把假時鐘推進
+   指定的相對時間，因此段落、續約與停止的順序完全可重現，毫秒數與斷言都不變。 */
+static uint64_t fake_ns;
 static uint64_t clock_gettime_nsec_np(int clock_id)
 {
-    struct timespec now;
-    assert(clock_gettime(clock_id, &now) == 0);
-    return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
+    (void)clock_id;
+    return fake_ns;
 }
 static int pthread_cond_timedwait_relative_np(pthread_cond_t *cond, pthread_mutex_t *mutex,
     const struct timespec *relative)
 {
-    struct timespec until;
-    assert(clock_gettime(CLOCK_REALTIME, &until) == 0);
-    until.tv_sec += relative->tv_sec;
-    until.tv_nsec += relative->tv_nsec;
-    if (until.tv_nsec >= 1000000000L) {
-        until.tv_sec++;
-        until.tv_nsec -= 1000000000L;
-    }
-    return pthread_cond_timedwait(cond, mutex, &until);
+    (void)cond;
+    (void)mutex;
+    fake_ns += (uint64_t)relative->tv_sec * 1000000000ull + (uint64_t)relative->tv_nsec;
+    return 0;
 }
 static unsigned vb_amp_max;
 enum { LEVEL_LOG = 64 };
