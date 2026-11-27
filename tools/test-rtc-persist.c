@@ -2,6 +2,11 @@
  * Host ASan/UBSan test for FuxiRtcPersistLogic.h (Plan B iOS RTC persistence).
  */
 #define _POSIX_C_SOURCE 200809L
+/* Darwin 的 stdlib.h 只在 __DARWIN_C_FULL 下宣告 mkdtemp；只有 _POSIX_C_SOURCE
+   時 Xcode 16 的 SDK 會把它藏起來（Linux glibc 不受影響）。 */
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
 
 #include <assert.h>
 #include <fcntl.h>
