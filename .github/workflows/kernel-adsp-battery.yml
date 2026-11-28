@@ -73,6 +73,15 @@ jobs:
         with:
           path: harness
           persist-credentials: false
+      - name: Stage the sensor pack fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          # test-fuxi-sensors.py resolves PACK_BIN as <source>/../sensor-dump/pack.bin,
+          # i.e. $GITHUB_WORKSPACE/sensor-dump/pack.bin, while the checkout lives in harness/.
+          mkdir -p sensor-dump
+          cp harness/sensor-dump/pack.bin sensor-dump/pack.bin
+          shasum -a 256 sensor-dump/pack.bin
       - name: Fetch pinned public kernel source and apply patches
         shell: bash
         run: |
