@@ -19,7 +19,9 @@ HARNESS = r'''
 #include <stdio.h>
 #include <string.h>
 
+#ifndef __APPLE__
 typedef uintptr_t user_addr_t;
+#endif
 struct proc { int pid; };
 typedef struct proc *proc_t;
 typedef int DTEntry;

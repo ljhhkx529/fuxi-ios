@@ -50,7 +50,9 @@ MODEL = r'''
 #define lck_mtx_unlock pthread_mutex_unlock
 #define kalloc_data(n,f) calloc(1,n)
 #define kfree_data(p,n) free(p)
+#ifndef __APPLE__
 typedef uintptr_t user_addr_t;
+#endif
 typedef unsigned long u_long;
 typedef int errno_t;
 typedef void *event_t;
@@ -89,7 +91,7 @@ static void *run(void *p) { worker(p,0); return NULL; }
 static int kernel_thread_start(void (*f)(void *,wait_result_t),void *p,thread_t *t) {
  worker=f; return pthread_create(t,NULL,run,p);
 }
-static int memset_s(void *p,size_t n,int c,size_t count) { assert(count<=n); memset(p,c,count); return 0; }
+static int test_memset_s(void *p,size_t n,int c,size_t count) { assert(count<=n); memset(p,c,count); return 0; }
 static int copyin(user_addr_t p,void *out,size_t n) {
  if (!p || fail_copy) return EFAULT; memcpy(out,(void *)p,n); return 0;
 }

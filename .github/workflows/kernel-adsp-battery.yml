@@ -1,11 +1,28 @@
 name: Build kernel with the audio DSP and its battery manager (fuxiadsp, on top of fuxibacklight=4)
 on:
   workflow_dispatch:
+    inputs:
+      ram_layout:
+        description: XNU RAM layout (full = 5088 MiB window, 9g = 12 GB phone layout)
+        type: choice
+        options: [full, 9g]
+        default: full
+      artifact_name:
+        description: Artifact name
+        type: string
+        default: fuxi-kernel-adsp-battery
+      host_tests:
+        description: Run the 63 host test commands before the build
+        type: boolean
+        default: true
   workflow_call:
     inputs:
       ram_layout:
         type: string
         default: full
+      host_tests:
+        type: boolean
+        default: true
       artifact_name:
         type: string
         default: fuxi-kernel-adsp-battery
@@ -97,18 +114,12 @@ jobs:
           git -C source apply ../harness/patches/kernel-bo-slots.patch
           git -C source apply --check ../harness/patches/kernel-surfrow-mode2.patch
           git -C source apply ../harness/patches/kernel-surfrow-mode2.patch
-          python3 harness/tests/test-surface-plane-result.py source
-          python3 harness/tests/test-bo-slots.py source
-          python3 harness/tests/test-surfrow-mode2.py source
           git -C source apply --check ../harness/patches/kernel-perf-governor.patch
           git -C source apply ../harness/patches/kernel-perf-governor.patch
-          python3 harness/tests/test-perf-governor.py source
           git -C source apply --check ../harness/patches/kernel-ib-profile.patch
           git -C source apply ../harness/patches/kernel-ib-profile.patch
-          python3 harness/tests/test-ib-profile.py source
           git -C source apply --check ../harness/patches/kernel-perf-wide.patch
           git -C source apply ../harness/patches/kernel-perf-wide.patch
-          python3 source/tools/sync-fuxi-perf.py --check
           git -C source apply --check ../harness/patches/kernel-prof-live.patch
           git -C source apply ../harness/patches/kernel-prof-live.patch
           git -C source apply --check ../harness/patches/kernel-prof-inclusive.patch
@@ -131,7 +142,6 @@ jobs:
           git -C source apply ../harness/patches/kernel-taps-page1.patch
           git -C source apply --check ../harness/patches/kernel-backlight-dsi.patch
           git -C source apply ../harness/patches/kernel-backlight-dsi.patch
-          python3 harness/tests/test-backlight-dsi.py source
           git -C source apply --check ../harness/patches/kernel-adsp-battery.patch
           git -C source apply ../harness/patches/kernel-adsp-battery.patch
           git -C source apply --check ../harness/patches/kernel-modem-volte.patch
@@ -156,6 +166,20 @@ jobs:
           git -C source apply ../harness/patches/kernel-aks-der-noplatform.patch
           git -C source apply --check ../harness/patches/kernel-net-trace-filter.patch
           git -C source apply ../harness/patches/kernel-net-trace-filter.patch
+          git -C source apply --check ../harness/patches/tools-darwin-portability.patch
+          git -C source apply ../harness/patches/tools-darwin-portability.patch
+      - name: Run host tests
+        if: ${{ inputs.host_tests }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 harness/tests/test-surface-plane-result.py source
+          python3 harness/tests/test-bo-slots.py source
+          python3 harness/tests/test-surfrow-mode2.py source
+          python3 harness/tests/test-perf-governor.py source
+          python3 harness/tests/test-ib-profile.py source
+          python3 source/tools/sync-fuxi-perf.py --check
+          python3 harness/tests/test-backlight-dsi.py source
           (cd source && python3 tools/sync-fuxi-modem.py --check && python3 tools/test-fuxi-modem.py --sanitize)
           (cd source && python3 tools/test-fuxi-gnss.py --sanitize)
           (cd source && python3 tools/sync-fuxi-camera.py --check && python3 tools/test-fuxi-camera.py --sanitize)
